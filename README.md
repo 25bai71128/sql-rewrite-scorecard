@@ -1,5 +1,7 @@
 # SQL Rewrite Soundness Scorecard
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18874/badge)](https://www.bestpractices.dev/projects/18874)
+
 <p>
   <a href="https://github.com/marketplace/actions/sql-3vl-rewrite-guard"><img src="https://img.shields.io/badge/GitHub%20Marketplace-SQL%203VL%20Rewrite%20Guard-blue?logo=github" alt="GitHub Marketplace"></a>
   <a href="https://github.com/zuhalsicim/sql-rewrite-scorecard/releases/latest"><img src="https://img.shields.io/github/v/release/zuhalsicim/sql-rewrite-scorecard" alt="Latest Release"></a>
