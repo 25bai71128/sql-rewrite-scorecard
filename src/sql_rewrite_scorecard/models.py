@@ -165,6 +165,8 @@ class JoinNode:
     enclosing: JoinNode | None = None
     # Columns that top-level WHERE conjunctions guarantee are not NULL (no top-level OR).
     where_not_null: tuple[ColumnRef, ...] = ()
+    # Set when this query is exactly SELECT * FROM one table: that table's name.
+    passthrough: str | None = None
 
 
 @dataclass(frozen=True)
