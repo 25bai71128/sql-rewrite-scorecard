@@ -1,3 +1,6 @@
+# Copyright 2026 Zuhal Karadavut
+# SPDX-License-Identifier: Apache-2.0
+
 """Cross-engine SQL 3VL NULL soundness, IEEE-754 float semantics, and 100k-row latency benchmark.
 
 Evaluates 10 Lean-4 3VL rewrite rules (sound and unsound pairs), IEEE-754
@@ -153,7 +156,9 @@ def _normalize_rows(rows: list[tuple[Any, ...]]) -> list[list[Any]]:
     return [[_normalize_cell(c) for c in row] for row in rows]
 
 
-def _run_sqlite_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]) -> list[list[Any]]:
+def _run_sqlite_3vl(
+    sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]
+) -> list[list[Any]]:
     sql_exec = sql.replace("a IS DISTINCT FROM 1", "a IS NOT 1")
     con = sqlite3.connect(":memory:")
     con.execute("CREATE TABLE t (id INTEGER, a INTEGER, b INTEGER)")
@@ -165,7 +170,9 @@ def _run_sqlite_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None]], 
     return _normalize_rows(out)
 
 
-def _run_duckdb_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]) -> list[list[Any]]:
+def _run_duckdb_3vl(
+    sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]
+) -> list[list[Any]]:
     con = duckdb.connect(":memory:")
     con.execute("CREATE TABLE t (id INTEGER, a INTEGER, b INTEGER)")
     con.execute("CREATE TABLE r (x INTEGER)")
@@ -176,7 +183,9 @@ def _run_duckdb_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None]], 
     return _normalize_rows(out)
 
 
-def _run_polars_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]) -> list[list[Any]] | str:
+def _run_polars_3vl(
+    sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]
+) -> list[list[Any]] | str:
     df_t = pl.DataFrame(
         {
             "id": [row[0] for row in t_rows],
@@ -189,11 +198,13 @@ def _run_polars_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None]], 
     try:
         res = ctx.execute(sql)
         return _normalize_rows(res.rows())
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return f"UNSUPPORTED: {type(exc).__name__}: {str(exc).splitlines()[0][:120]}"
 
 
-def _run_datafusion_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]) -> list[list[Any]] | str:
+def _run_datafusion_3vl(
+    sql: str, t_rows: list[tuple[int, int | None, int | None]], r_rows: list[tuple[int | None]]
+) -> list[list[Any]] | str:
     ctx = datafusion.SessionContext()
     pa_t = pa.table(
         {
@@ -210,7 +221,7 @@ def _run_datafusion_3vl(sql: str, t_rows: list[tuple[int, int | None, int | None
         cols = [tbl.column(i).to_pylist() for i in range(tbl.num_columns)]
         rows = list(zip(*cols)) if cols else []
         return _normalize_rows(rows)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return f"UNSUPPORTED: {type(exc).__name__}: {str(exc).splitlines()[0][:120]}"
 
 
@@ -260,7 +271,7 @@ def run_3vl_rule_suite() -> dict[str, Any]:
                 "optimized_sql": opt_sql,
                 "preserves_duckdb_3vl": opt_rows == ref_rows,
             }
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             sqlglot_check = {
                 "optimized_sql": None,
                 "error": f"{type(exc).__name__}: {str(exc)[:120]}",
@@ -585,7 +596,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"- **Generated (UTC):** `{meta['timestamp_utc']}`",
         f"- **Platform:** `{meta['platform']}` (`Python {meta['python']}`)",
-        f"- **Engines:** `sqlite3 {v['sqlite3']}`, `duckdb {v['duckdb']}`, `polars {v['polars']}`, `datafusion {v['datafusion']}`, `sqlglot {v['sqlglot']}`",
+        (
+            f"- **Engines:** `sqlite3 {v['sqlite3']}`, `duckdb {v['duckdb']}`, "
+            f"`polars {v['polars']}`, `datafusion {v['datafusion']}`, `sqlglot {v['sqlglot']}`"
+        ),
         "",
         "## 1. Lean-4 3VL NULL Rewrite Soundness Matrix (10 Rules)",
         "",
@@ -613,7 +627,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"Input vector: `{ieee['input_vector']}`",
         "",
-        "| Engine | `DISTINCT` count | `MIN(x)` | `MAX(x)` | `COUNT(DISTINCT x)` | Top-4 `ORDER BY x DESC` | Converts `NaN` to `NULL` |",
+        (
+            "| Engine | `DISTINCT` count | `MIN(x)` | `MAX(x)` | `COUNT(DISTINCT x)` "
+            "| Top-4 `ORDER BY x DESC` | Converts `NaN` to `NULL` |"
+        ),
         "| :--- | :---: | :---: | :---: | :---: | :--- | :---: |",
     ]
     for eng in ["sqlite3", "duckdb", "polars", "datafusion"]:
@@ -621,7 +638,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         mn, mx, cd = d["min_max_count_distinct"]
         top_vals = [row[1] for row in d["topk_desc_4"]]
         lines.append(
-            f"| `{eng}` | `{d['distinct_count']}` | `{mn}` | `{mx}` | `{cd}` | `{top_vals}` | `{d['converts_nan_to_null']}` |"
+            f"| `{eng}` | `{d['distinct_count']}` | `{mn}` | `{mx}` | `{cd}` "
+            f"| `{top_vals}` | `{d['converts_nan_to_null']}` |"
         )
 
     lines += [
@@ -642,7 +660,8 @@ def render_markdown(report: dict[str, Any]) -> str:
     for eng in ["sqlite3", "duckdb", "polars", "datafusion"]:
         s = lat["engines"][eng]
         lines.append(
-            f"| `{eng}` | `{s['p50_ms']:.3f}` | `{s['p95_ms']:.3f}` | `{s['min_ms']:.3f}` | `{s['rows_per_sec_p50']:,}` | `{s['result_hash']}` |"
+            f"| `{eng}` | `{s['p50_ms']:.3f}` | `{s['p95_ms']:.3f}` | `{s['min_ms']:.3f}` "
+            f"| `{s['rows_per_sec_p50']:,}` | `{s['result_hash']}` |"
         )
 
     lines += [
