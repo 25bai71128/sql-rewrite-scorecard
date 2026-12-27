@@ -1,3 +1,6 @@
+# Copyright 2026 Zuhal Karadavut
+# SPDX-License-Identifier: Apache-2.0
+
 """Tests for the cross-engine SQL 3VL NULL, IEEE-754, and 100k-row benchmark."""
 
 from __future__ import annotations

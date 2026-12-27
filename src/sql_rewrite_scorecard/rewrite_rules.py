@@ -506,20 +506,20 @@ def _parse_is_distinct_predicate(
     if not unwrapped:
         return None
 
-    paren_depth = 0
-    case_depth = 0
+    depth = 0
+    case_nesting = 0
     is_positions: list[int] = []
-    for idx, (kind, val) in enumerate(unwrapped):
-        if kind == "PUNCT" and val == "(":
-            paren_depth += 1
-        elif kind == "PUNCT" and val == ")":
-            paren_depth = max(0, paren_depth - 1)
-        elif paren_depth == 0:
-            if kind == "WORD" and val.upper() == "CASE":
-                case_depth += 1
-            elif kind == "WORD" and val.upper() == "END":
-                case_depth = max(0, case_depth - 1)
-            elif case_depth == 0 and kind == "WORD" and val.upper() == "IS":
+    for idx in range(len(unwrapped)):
+        if is_punct(unwrapped, idx, "("):
+            depth += 1
+        elif is_punct(unwrapped, idx, ")"):
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            if is_word(unwrapped, idx, "CASE"):
+                case_nesting += 1
+            elif is_word(unwrapped, idx, "END"):
+                case_nesting = max(0, case_nesting - 1)
+            elif case_nesting == 0 and is_word(unwrapped, idx, "IS"):
                 is_positions.append(idx)
 
     if len(is_positions) != 1:

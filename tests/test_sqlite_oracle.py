@@ -431,6 +431,27 @@ class TestSqliteScorecardOracle(unittest.TestCase):
             run_db(ddl_nn, "SELECT a, b FROM t WHERE a = b"),
         )
 
+    def test_min_vs_order_by_asc_limit_1(self) -> None:
+        ddl_null = [
+            "CREATE TABLE t (x INT);",
+            "INSERT INTO t VALUES (NULL), (5);",
+        ]
+        self.assertEqual(run_db(ddl_null, "SELECT MIN(x) FROM t"), [(5,)])
+        self.assertEqual(run_db(ddl_null, "SELECT x FROM t ORDER BY x ASC LIMIT 1"), [(None,)])
+        self.assertEqual(
+            run_db(ddl_null, "SELECT x FROM t WHERE x IS NOT NULL ORDER BY x ASC LIMIT 1"),
+            [(5,)],
+        )
+
+        ddl_nn = [
+            "CREATE TABLE t (x INT NOT NULL);",
+            "INSERT INTO t VALUES (10), (5);",
+        ]
+        self.assertEqual(
+            run_db(ddl_nn, "SELECT MIN(x) FROM t"),
+            run_db(ddl_nn, "SELECT x FROM t ORDER BY x ASC LIMIT 1"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
