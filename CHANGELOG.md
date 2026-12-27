@@ -4,8 +4,14 @@ All notable changes to `sql-rewrite-scorecard` are documented in this file.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
 ### Added
-- Rule 14 checks `SUM(a + b)` vs `SUM(a) + SUM(b)` on nullable and outer-joined columns (#24). Its Lean theorem is not written yet.
+- Rule 14 schema gate check for `SUM(a) + SUM(b)` vs `SUM(a + b)` on nullable and outer-joined columns across `SELECT`, `HAVING`, and `CASE` branches, contributed by Tamanna1012 (#24, #107).
+- Rule 10 self-comparison detection extended to `CASE WHEN ... THEN` and `HAVING` predicates (including `!=` / `<>`), contributed by Anshieee (#90, #102).
+
+### Fixed
+- Resolve `GROUP BY` expression shadowing false negatives when an outer alias shadows a base table column, contributed by Anshieee (#100).
 
 ## [1.6.0] - 2026-12-27
 
