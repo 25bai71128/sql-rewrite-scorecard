@@ -36,6 +36,7 @@ from sql_rewrite_scorecard.rewrite_rules import (
     check_rule07_not_in_null_list,
     check_rule10_self_equality,
     check_rule12_avg,
+    check_rule15_is_distinct_from,
     evaluate_not_in_site,
     rule01_theorem,
 )
@@ -113,7 +114,7 @@ def _scan_block_extra_rules(
             findings.extend(check_rule02_count(conn, branch_unwrapped, node, tables, columns, **ctx))
         where_clauses = (
             extract_clause_slices(branch_unwrapped, frozenset({"WHERE"}))
-            if active_rules & frozenset({"rule04", "rule05", "rule10"})
+            if active_rules & frozenset({"rule04", "rule05", "rule10", "rule15"})
             else []
         )
         if "rule04" in active_rules:
@@ -129,6 +130,9 @@ def _scan_block_extra_rules(
         if "rule10" in active_rules:
             for clause in where_clauses:
                 findings.extend(check_rule10_self_equality(conn, clause, scope, tables, columns, **ctx))
+        if "rule15" in active_rules:
+            for clause in where_clauses:
+                findings.extend(check_rule15_is_distinct_from(conn, clause, scope, tables, columns, **ctx))
         if "rule12" in active_rules:
             findings.extend(check_rule12_avg(conn, branch_unwrapped, node, tables, columns, **ctx))
 
